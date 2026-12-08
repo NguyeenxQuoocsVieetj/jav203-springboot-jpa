@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{cart.title}">Giỏ đặt lịch</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{cart.title}">Giỏ đặt lịch</h1>
+
+    <p class="flash" th:if="${messageKey}" th:text="#{${messageKey}}">Thông báo</p>
+    <div class="form-errors" th:if="${errorKey}">
+        <p><strong th:text="#{${errorKey}}">Có lỗi</strong></p>
+    </div>
+
+    <p class="empty" th:if="${#lists.isEmpty(lines)}" th:text="#{cart.empty}">Giỏ đặt lịch đang trống.</p>
+    <p th:if="${#lists.isEmpty(lines)}">
+        <a class="btn" th:href="@{/consultation/list}" th:text="#{cart.browse}">Xem gói tư vấn</a>
+    </p>
+
+    <th:block th:unless="${#lists.isEmpty(lines)}">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th th:text="#{cart.col.package}">Gói tư vấn</th>
+                    <th th:text="#{cart.col.price}">Giá</th>
+                    <th th:text="#{cart.col.consultant}">Chuyên viên</th>
+                    <th th:text="#{cart.col.date}">Ngày</th>
+                    <th th:text="#{cart.col.time}">Khung giờ</th>
+                    <th th:text="#{cart.col.actions}">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="l : ${lines}">
+                    <td>
+                        <span th:if="${l.available()}" th:text="${l.packageName()}">Tên gói</span>
+                        <span th:unless="${l.available()}" class="muted" th:text="#{cart.unavailable}">Gói không còn khả dụng</span>
+                    </td>
+                    <td th:text="${l.price() != null} ? |${#numbers.formatDecimal(l.price(), 0, 'POINT', 0, 'COMMA')} #{unit.currency}| : '-'">0 VNĐ</td>
+                    <td th:text="${l.consultantName() ?: #messages.msg('cart.notSelected')}">Chuyên viên</td>
+                    <td th:text="${l.preferredDate() != null} ? ${#temporals.format(l.preferredDate(), 'dd/MM/yyyy')} : #{cart.notSelected}">01/01/2026</td>
+                    <td th:text="${l.preferredTime() ?: #messages.msg('cart.notSelected')}">08:00 - 10:00</td>
+                    <td>
+                        <a class="btn btn-outline" th:href="@{/cart/index(edit=${l.packageId()})}" th:text="#{cart.action.edit}">Sửa</a>
+                        <form class="inline-form" th:action="@{/cart/remove/{id}(id=${l.packageId()})}" method="post">
+                            <button type="submit" class="btn btn-outline" th:text="#{cart.action.remove}">Xóa</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p><strong th:text="#{cart.subtotal}">Tổng tạm tính</strong>:
+            <strong th:text="|${#numbers.formatDecimal(subtotal, 0, 'POINT', 0, 'COMMA')} #{unit.currency}|">0 VNĐ</strong></p>
+
+        <form class="form-card" th:if="${editingId != null and cartUpdateForm != null}" th:object="${cartUpdateForm}"
+              th:action="@{/cart/update}" method="post" novalidate>
+            <h2 th:text="#{cart.update.title}">Cập nhật lịch mong muốn</h2>
+            <input type="hidden" th:field="*{packageId}">
+
+            <div class="form-errors" th:if="${#fields.hasGlobalErrors()}">
+                <p th:each="e : ${#fields.globalErrors()}" th:text="${e}">Lỗi</p>
+            </div>
+
+            <label><span th:text="#{booking.form.consultant}">Chuyên viên</span>
+                <select th:field="*{consultantId}" th:classappend="${#fields.hasErrors('consultantId')} ? 'is-invalid'">
+                    <option value="" th:text="#{booking.form.selectConsultant}">-- Chọn chuyên viên --</option>
+                    <option th:each="c : ${consultants}" th:value="${c.id}" th:text="${c.fullName}">Chuyên viên</option>
+                </select>
+                <small class="field-error" th:if="${#fields.hasErrors('consultantId')}" th:errors="*{consultantId}"></small>
+            </label>
+
+            <label><span th:text="#{booking.form.date}">Ngày mong muốn</span>
+                <input type="date" th:field="*{preferredDate}" th:classappend="${#fields.hasErrors('preferredDate')} ? 'is-invalid'">
+                <small class="field-error" th:if="${#fields.hasErrors('preferredDate')}" th:errors="*{preferredDate}"></small>
+            </label>
+
+            <label><span th:text="#{booking.form.time}">Khung giờ</span>
+                <select th:field="*{preferredTime}" th:classappend="${#fields.hasErrors('preferredTime')} ? 'is-invalid'">
+                    <option value="" th:text="#{booking.form.selectTime}">-- Chọn khung giờ --</option>
+                    <option th:each="slot : ${timeSlots}" th:value="${slot}" th:text="${slot}">08:00 - 10:00</option>
+                </select>
+                <small class="field-error" th:if="${#fields.hasErrors('preferredTime')}" th:errors="*{preferredTime}"></small>
+            </label>
+
+            <button type="submit" class="btn" th:text="#{cart.update.submit}">Lưu</button>
+            <a class="btn btn-outline" th:href="@{/cart/index}" th:text="#{cart.update.cancel}">Hủy</a>
+        </form>
+
+        <form th:action="@{/cart/clear}" method="post">
+            <button type="submit" class="btn btn-outline" th:text="#{cart.action.clear}">Xóa toàn bộ giỏ</button>
+        </form>
+    </th:block>
+</main>
+</body>
+</html>
