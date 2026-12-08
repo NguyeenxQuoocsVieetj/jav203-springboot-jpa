@@ -131,7 +131,7 @@ public class ConsultationService {
 
     public Booking saveBooking(BookingForm form, String attachmentFileName, String attachmentOriginalName) {
         Booking booking = Booking.builder()
-                .id(bookings.size() + 1)
+                .id((long) bookings.size() + 1)
                 .packageId(form.getConsultationPackageId())
                 .consultantId(form.getConsultantId())
                 .fullName(form.getFullName())
@@ -234,7 +234,7 @@ public class ConsultationService {
         for (int i = 0; i < times; i++) {
             int id = bookings.size() + 1;
             bookings.add(Booking.builder()
-                    .id(id)
+                    .id((long) id)
                     .packageId(packageId)
                     .consultantId(consultantId)
                     .fullName("Sinh viên mẫu " + id)
