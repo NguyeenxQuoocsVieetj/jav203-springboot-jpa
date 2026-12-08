@@ -114,10 +114,10 @@ INSERT INTO ConsultationPackages (Name, Price, Duration, Image, Description, Act
 GO
 
 INSERT INTO Accounts (Username, Password, Fullname, Email, Role, Active) VALUES
-(N'admin', N'123456', N'Quản trị viên', N'admin@careerpath.edu.vn', N'ADMIN', 1),
-(N'minhanh', N'123456', N'Nguyễn Minh Anh', N'minhanh@careerpath.edu.vn', N'CONSULTANT', 1),
-(N'sv01', N'123456', N'Nguyễn Văn An', N'sv01@example.com', N'STUDENT', 1),
-(N'sv02', N'123456', N'Trần Thị Bình', N'sv02@example.com', N'STUDENT', 1);
+(N'admin', N'$2a$10$V1IiFTAWOMt9ZddSGz0acOtyVyVbIU2lTMBNeYf061Y4C5ZjQNl0e', N'Quản trị viên', N'admin@careerpath.edu.vn', N'ADMIN', 1),
+(N'minhanh', N'$2a$10$rzUsq04GBP95ptkDBPWc9ObfoAl5FpigTAffMKHGXPtQ.gDBnlVIu', N'Nguyễn Minh Anh', N'minhanh@careerpath.edu.vn', N'CONSULTANT', 1),
+(N'sv01', N'$2a$10$A5XJJbWgUjezqJqC//86ZOYSj40Ezh74QrjY3qvuiZzESYyN3GH5y', N'Nguyễn Văn An', N'sv01@example.com', N'STUDENT', 1),
+(N'sv02', N'$2a$10$n/XojH12Nwi6Yn1vFnt/EO/LykaxE/IxHaLAzX4gWlFYsxE.J/Fbe', N'Trần Thị Bình', N'sv02@example.com', N'STUDENT', 1);
 GO
 
 INSERT INTO Bookings (Username, BookingDate, Status, Note) VALUES

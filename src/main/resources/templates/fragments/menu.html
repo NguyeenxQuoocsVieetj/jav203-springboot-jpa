@@ -15,6 +15,17 @@
                th:classappend="${activeMenu == 'consultation'} ? 'active'">Gói tư vấn</a>
             <a th:href="@{/booking/list}" th:text="#{nav.booking}"
                th:classappend="${activeMenu == 'booking'} ? 'active'">Lịch đặt</a>
+            <th:block th:with="me=${session.currentAccount}">
+                <th:block th:if="${me == null}">
+                    <a th:href="@{/auth/login}" th:text="#{nav.login}"
+                       th:classappend="${activeMenu == 'login'} ? 'active'">Đăng nhập</a>
+                </th:block>
+                <th:block th:if="${me != null}">
+                    <a th:href="@{/account/profile}" th:text="${me.fullname}"
+                       th:classappend="${activeMenu == 'account'} ? 'active'">Tài khoản</a>
+                    <a th:href="@{/auth/logout}" th:text="#{nav.logout}">Đăng xuất</a>
+                </th:block>
+            </th:block>
             <span class="lang-switch">
                 <a th:href="${viUrl}" th:text="#{nav.lang.vi}">Tiếng Việt</a> |
                 <a th:href="${enUrl}" th:text="#{nav.lang.en}">English</a>
