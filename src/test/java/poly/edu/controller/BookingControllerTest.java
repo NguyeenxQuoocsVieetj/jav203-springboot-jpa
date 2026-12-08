@@ -16,17 +16,24 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.ConsultantRepository;
+import poly.edu.repository.ConsultationCategoryRepository;
+import poly.edu.repository.ConsultationPackageRepository;
 import poly.edu.service.ConsultationService;
+import poly.edu.support.TestCatalog;
 import poly.edu.service.FileStorageService;
 
 @TestPropertySource(properties = "app.upload-dir=target/test-uploads")
@@ -36,6 +43,23 @@ class BookingControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private ConsultationCategoryRepository categoryRepository;
+
+    @MockitoBean
+    private ConsultationPackageRepository packageRepository;
+
+    @MockitoBean
+    private ConsultantRepository consultantRepository;
+
+    @MockitoBean
+    private BookingDetailRepository bookingDetailRepository;
+
+    @BeforeEach
+    void setUp() {
+        TestCatalog.stub(categoryRepository, packageRepository, consultantRepository, bookingDetailRepository);
+    }
 
     private static String futureDate() {
         return LocalDate.now().plusDays(7).toString();
