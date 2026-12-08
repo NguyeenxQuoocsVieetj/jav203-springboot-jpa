@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -66,6 +67,13 @@ public class AuthController {
         }
         redirectAttributes.addFlashAttribute("messageKey", "auth.logout.success");
         return "redirect:/auth/login";
+    }
+
+    @GetMapping("/access-denied")
+    public String accessDenied(HttpServletResponse response, Model model) {
+        response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        model.addAttribute("activeMenu", "");
+        return "auth/access-denied";
     }
 
     private String renderLogin(Model model) {

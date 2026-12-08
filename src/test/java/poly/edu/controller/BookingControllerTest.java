@@ -25,9 +25,13 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.WebApplicationContext;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import poly.edu.dto.CurrentAccount;
+import poly.edu.entity.Enum.AccountRole;
 import poly.edu.repository.BookingDetailRepository;
 import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationCategoryRepository;
@@ -42,6 +46,8 @@ import poly.edu.service.FileStorageService;
 class BookingControllerTest {
 
     @Autowired
+    private WebApplicationContext context;
+
     private MockMvc mockMvc;
 
     @MockitoBean
@@ -59,6 +65,10 @@ class BookingControllerTest {
     @BeforeEach
     void setUp() {
         TestCatalog.stub(categoryRepository, packageRepository, consultantRepository, bookingDetailRepository);
+        mockMvc = MockMvcBuilders.webAppContextSetup(context)
+                .defaultRequest(get("/").sessionAttr(CurrentAccount.SESSION_KEY,
+                        new CurrentAccount("sv01", "Nguyễn Văn An", AccountRole.STUDENT)))
+                .build();
     }
 
     private static String futureDate() {

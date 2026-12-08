@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{auth.accessDenied.title}">Không có quyền truy cập</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{auth.accessDenied.title}">Không có quyền truy cập</h1>
+    <div class="form-errors">
+        <p><strong th:text="#{auth.accessDenied.message}">Tài khoản của bạn không có quyền truy cập trang này.</strong></p>
+    </div>
+    <p>
+        <a class="btn" th:href="@{/home/index}" th:text="#{auth.accessDenied.home}">Về trang chủ</a>
+        <a class="btn btn-outline" th:href="@{/auth/logout}" th:text="#{auth.accessDenied.switchAccount}">Đăng nhập bằng tài khoản khác</a>
+    </p>
+</main>
+</body>
+</html>
