@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{account.profile.title}">Hồ sơ tài khoản</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{account.profile.title}">Hồ sơ tài khoản</h1>
+
+    <p class="flash" th:if="${messageKey}" th:text="#{${messageKey}}">Thông báo</p>
+
+    <form class="form-card" th:object="${profileForm}" th:action="@{/account/profile}" method="post" novalidate>
+        <div class="form-errors" th:if="${#fields.hasAnyErrors()}">
+            <p><strong th:text="#{account.form.errorSummary}">Vui lòng kiểm tra lại thông tin bên dưới.</strong></p>
+        </div>
+
+        <p><span class="muted" th:text="#{account.field.username}">Tên đăng nhập</span>:
+            <strong th:text="${username}">sv01</strong></p>
+        <p><span class="muted" th:text="#{account.field.role}">Vai trò</span>:
+            <strong th:text="#{'account.role.' + ${role}}">Sinh viên</strong></p>
+
+        <label><span th:text="#{account.field.fullname}">Họ tên</span>
+            <input type="text" th:field="*{fullname}" autocomplete="name" maxlength="100"
+                   th:classappend="${#fields.hasErrors('fullname')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('fullname')}" th:errors="*{fullname}"></small>
+        </label>
+
+        <label><span th:text="#{account.field.email}">Email</span>
+            <input type="email" th:field="*{email}" autocomplete="email" maxlength="100"
+                   th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small>
+        </label>
+
+        <button type="submit" class="btn" th:text="#{account.profile.submit}">Lưu thay đổi</button>
+        <p class="muted"><a th:href="@{/account/change-password}" th:text="#{account.changePassword.title}">Đổi mật khẩu</a></p>
+    </form>
+</main>
+</body>
+</html>

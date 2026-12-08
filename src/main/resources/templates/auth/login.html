@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{auth.login.title}">Đăng nhập</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{auth.login.title}">Đăng nhập</h1>
+
+    <p class="flash" th:if="${messageKey}" th:text="#{${messageKey}}">Thông báo</p>
+
+    <form class="form-card" th:object="${loginForm}" th:action="@{/auth/login}" method="post" novalidate>
+        <div class="form-errors" th:if="${errorKey}">
+            <p><strong th:text="#{${errorKey}}">Tên đăng nhập hoặc mật khẩu không đúng.</strong></p>
+        </div>
+
+        <label><span th:text="#{account.field.username}">Tên đăng nhập</span>
+            <input type="text" th:field="*{username}" autocomplete="username" maxlength="50"
+                   th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></small>
+        </label>
+
+        <label><span th:text="#{account.field.password}">Mật khẩu</span>
+            <input type="password" name="password" autocomplete="current-password" maxlength="72"
+                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></small>
+        </label>
+
+        <button type="submit" class="btn" th:text="#{auth.login.submit}">Đăng nhập</button>
+        <p class="muted">
+            <a th:href="@{/account/forgot-password}" th:text="#{auth.login.forgot}">Quên mật khẩu?</a> ·
+            <a th:href="@{/account/sign-up}" th:text="#{auth.login.signUp}">Tạo tài khoản mới</a>
+        </p>
+    </form>
+</main>
+</body>
+</html>
