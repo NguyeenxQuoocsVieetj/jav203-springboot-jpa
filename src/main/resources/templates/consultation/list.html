@@ -9,25 +9,30 @@
     <h1 th:text="#{${pageTitle}}">Gói tư vấn</h1>
 
     <div class="toolbar">
-        <form class="inline-form" th:action="@{/consultation/search}" method="get">
+        <form class="inline-form" th:action="@{/consultation/list}" method="get">
+            <input type="hidden" name="categoryId" th:if="${selectedCategory != null}" th:value="${selectedCategory}">
             <input type="text" name="keyword" th:value="${keyword}" th:placeholder="#{consultation.placeholder.keyword}">
+            <input type="number" name="minPrice" min="0" th:value="${minPrice != null ? #numbers.formatDecimal(minPrice, 0, 0) : ''}" th:placeholder="#{consultation.placeholder.min}">
+            <input type="number" name="maxPrice" min="0" th:value="${maxPrice != null ? #numbers.formatDecimal(maxPrice, 0, 0) : ''}" th:placeholder="#{consultation.placeholder.max}">
+            <select name="sort" th:attr="aria-label=#{consultation.sort.label}">
+                <option th:each="o : ${sortOptions}" th:value="${o}" th:selected="${o == sort}"
+                        th:text="#{'consultation.sort.' + ${o}}">Mặc định</option>
+            </select>
             <button type="submit" class="btn" th:text="#{consultation.action.search}">Tìm kiếm</button>
-        </form>
-        <form class="inline-form" th:action="@{/consultation/search-price}" method="get">
-            <input type="number" name="min" min="0" th:value="${minPrice}" th:placeholder="#{consultation.placeholder.min}">
-            <input type="number" name="max" min="0" th:value="${maxPrice}" th:placeholder="#{consultation.placeholder.max}">
-            <button type="submit" class="btn" th:text="#{consultation.action.filterPrice}">Lọc theo giá</button>
         </form>
     </div>
 
     <nav class="chips">
-        <a th:href="@{/consultation/list}" th:text="#{consultation.chip.all}"
+        <a th:href="@{${categoryUrl}}" th:text="#{consultation.chip.all}"
            th:classappend="${selectedCategory == null} ? 'active'">Tất cả</a>
         <a th:each="c : ${categories}"
-           th:href="@{/consultation/category/{id}(id=${c.id})}"
+           th:href="@{${categoryUrl}(categoryId=${c.id})}"
            th:classappend="${selectedCategory == c.id} ? 'active'"
            th:text="${c.name}">Loại</a>
     </nav>
+
+    <p class="muted" th:if="${totalElements > 0}"
+       th:text="#{consultation.page.summary(${totalElements}, ${currentPage}, ${totalPages})}">6 gói · Trang 1/1</p>
 
     <p class="empty" th:if="${#lists.isEmpty(packages)}" th:text="#{consultation.empty}">Không tìm thấy gói tư vấn phù hợp.</p>
 
@@ -44,6 +49,22 @@
             <a class="btn btn-outline" th:href="@{/consultation/detail/{id}(id=${p.id})}" th:text="#{consultation.action.detail}">Xem chi tiết</a>
         </article>
     </div>
+
+    <nav class="chips pagination" th:if="${totalPages > 1}" th:attr="aria-label=#{consultation.page.label}">
+        <th:block th:if="${currentPage > 1}">
+            <a th:href="@{${pageUrl}(page=1)}" th:text="#{consultation.page.first}">Đầu</a>
+            <a th:href="@{${pageUrl}(page=${currentPage - 1})}" th:text="#{consultation.page.previous}">Trước</a>
+        </th:block>
+        <a th:each="i : ${#numbers.sequence(1, totalPages)}"
+           th:href="@{${pageUrl}(page=${i})}"
+           th:classappend="${i == currentPage} ? 'active'"
+           th:attr="aria-current=${i == currentPage} ? 'page' : null"
+           th:text="${i}">1</a>
+        <th:block th:if="${currentPage < totalPages}">
+            <a th:href="@{${pageUrl}(page=${currentPage + 1})}" th:text="#{consultation.page.next}">Sau</a>
+            <a th:href="@{${pageUrl}(page=${totalPages})}" th:text="#{consultation.page.last}">Cuối</a>
+        </th:block>
+    </nav>
 </main>
 </body>
 </html>

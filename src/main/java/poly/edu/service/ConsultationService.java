@@ -3,126 +3,180 @@ package poly.edu.service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import poly.edu.dto.BookingForm;
 import poly.edu.entity.Booking;
-import poly.edu.entity.Enum.BookingStatus;
 import poly.edu.entity.Consultant;
 import poly.edu.entity.ConsultationCategory;
 import poly.edu.entity.ConsultationPackage;
+import poly.edu.entity.Enum.BookingStatus;
+import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.ConsultantRepository;
+import poly.edu.repository.ConsultationCategoryRepository;
+import poly.edu.repository.ConsultationPackageRepository;
 
 @Service
 public class ConsultationService {
 
-    private final List<ConsultationCategory> categories = new ArrayList<>();
-    private final List<ConsultationPackage> packages = new ArrayList<>();
-    private final List<Consultant> consultants = new ArrayList<>();
+    public static final int PAGE_SIZE = 6;
+    public static final String SORT_DEFAULT = "default";
+    public static final String SORT_PRICE_ASC = "price-asc";
+    public static final String SORT_PRICE_DESC = "price-desc";
+    public static final String SORT_NAME_ASC = "name-asc";
+    public static final String SORT_NAME_DESC = "name-desc";
+    public static final String SORT_NEWEST = "newest";
+    public static final String SORT_POPULAR = "popular";
+    public static final List<String> SORT_OPTIONS = List.of(SORT_DEFAULT, SORT_PRICE_ASC, SORT_PRICE_DESC,
+            SORT_NAME_ASC, SORT_NAME_DESC, SORT_NEWEST, SORT_POPULAR);
+
+    private final ConsultationCategoryRepository categoryRepository;
+    private final ConsultationPackageRepository packageRepository;
+    private final ConsultantRepository consultantRepository;
+    private final BookingDetailRepository bookingDetailRepository;
     private final List<Booking> bookings = new ArrayList<>();
 
-    public ConsultationService() {
-        seedData();
+    public ConsultationService(ConsultationCategoryRepository categoryRepository,
+                               ConsultationPackageRepository packageRepository,
+                               ConsultantRepository consultantRepository,
+                               BookingDetailRepository bookingDetailRepository) {
+        this.categoryRepository = categoryRepository;
+        this.packageRepository = packageRepository;
+        this.consultantRepository = consultantRepository;
+        this.bookingDetailRepository = bookingDetailRepository;
+        seedBookings();
     }
 
     public List<ConsultationCategory> findCategories() {
-        return List.copyOf(categories);
+        return categoryRepository.findAll(Sort.by("name"));
     }
 
     public Map<String, String> findCategoryNames() {
-        return categories.stream()
+        return categoryRepository.findAll().stream()
                 .collect(Collectors.toMap(ConsultationCategory::getId, ConsultationCategory::getName));
     }
 
     public Map<Integer, String> findPackageNames() {
-        return packages.stream()
+        return packageRepository.findAll().stream()
                 .collect(Collectors.toMap(ConsultationPackage::getId, ConsultationPackage::getName));
     }
 
     public Map<Integer, String> findConsultantNames() {
-        return consultants.stream()
+        return consultantRepository.findAll().stream()
                 .collect(Collectors.toMap(Consultant::getId, Consultant::getFullName));
     }
 
     public List<ConsultationPackage> findActivePackages() {
-        return packages.stream()
-                .filter(ConsultationPackage::getActive)
-                .toList();
+        return packageRepository.findByActive(true, Sort.by("id"));
     }
 
     public List<Consultant> findActiveConsultants() {
-        return consultants.stream()
-                .filter(Consultant::getActive)
+        return consultantRepository.findAll(Sort.by("id")).stream()
+                .filter(c -> Boolean.TRUE.equals(c.getActive()))
                 .toList();
+    }
+
+    public Page<ConsultationPackage> searchPackages(String keyword, String categoryId, Double minPrice,
+                                                    Double maxPrice, String sort, int page) {
+        String normalizedKeyword = normalize(keyword);
+        String normalizedCategory = normalize(categoryId);
+        String sortKey = normalizeSort(sort);
+        int pageIndex = Math.max(page, 1) - 1;
+        Page<ConsultationPackage> result = queryPackages(normalizedKeyword, normalizedCategory,
+                minPrice, maxPrice, sortKey, pageIndex);
+        if (pageIndex > 0 && pageIndex >= result.getTotalPages() && result.getTotalPages() > 0) {
+            result = queryPackages(normalizedKeyword, normalizedCategory, minPrice, maxPrice, sortKey,
+                    result.getTotalPages() - 1);
+        }
+        return result;
+    }
+
+    public String normalizeSort(String sort) {
+        String value = normalize(sort);
+        return value != null && SORT_OPTIONS.contains(value) ? value : SORT_DEFAULT;
+    }
+
+    public String normalize(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public List<ConsultationPackage> searchByKeyword(String keyword) {
-        String normalized = keyword.trim().toLowerCase(Locale.ROOT);
-        return findActivePackages().stream()
-                .filter(p -> p.getName().toLowerCase(Locale.ROOT).contains(normalized))
-                .toList();
+        return searchAllActive(normalize(keyword), null, null, null);
     }
 
     public List<ConsultationPackage> findByCategory(String categoryId) {
-        return findActivePackages().stream()
-                .filter(p -> categoryId.equals(p.getCategoryId()))
-                .toList();
+        return searchAllActive(null, normalize(categoryId), null, null);
     }
 
     public List<ConsultationPackage> findByPriceRange(Double min, Double max) {
-        return findActivePackages().stream()
-                .filter(p -> min == null || p.getPrice() >= min)
-                .filter(p -> max == null || p.getPrice() <= max)
-                .toList();
+        return searchAllActive(null, null, min, max);
     }
 
     public Optional<ConsultationPackage> findPackageById(Integer id) {
-        return packages.stream()
-                .filter(ConsultationPackage::getActive)
-                .filter(p -> p.getId().equals(id))
-                .findFirst();
+        if (id == null) {
+            return Optional.empty();
+        }
+        return packageRepository.findById(id)
+                .filter(p -> Boolean.TRUE.equals(p.getActive()));
     }
 
     public List<ConsultationPackage> findRelatedPackages(String categoryId, Integer excludeId, int limit) {
-        return findByCategory(categoryId).stream()
+        String normalized = normalize(categoryId);
+        if (normalized == null || limit <= 0) {
+            return List.of();
+        }
+        return packageRepository.search(null, normalized, null, null, true,
+                        PageRequest.of(0, limit + 1, Sort.by("id")))
+                .getContent().stream()
                 .filter(p -> !p.getId().equals(excludeId))
                 .limit(limit)
                 .toList();
     }
 
     public Optional<Consultant> findConsultantById(Integer id) {
-        return consultants.stream()
-                .filter(c -> c.getId().equals(id))
-                .findFirst();
+        if (id == null) {
+            return Optional.empty();
+        }
+        return consultantRepository.findById(id);
     }
 
     public List<ConsultationPackage> findFeaturedPackages(int limit) {
-        return packages.stream()
-                .filter(ConsultationPackage::getActive)
-                .sorted(Comparator.comparingLong((ConsultationPackage p) -> countBookingsOfPackage(p.getId()))
-                        .reversed()
-                        .thenComparing(ConsultationPackage::getId))
-                .limit(limit)
-                .toList();
+        if (limit <= 0) {
+            return List.of();
+        }
+        return packageRepository.searchOrderByPopularity(null, null, null, null, true,
+                PageRequest.of(0, limit)).getContent();
     }
 
     public List<Consultant> findFeaturedConsultants(int limit) {
-        return consultants.stream()
-                .filter(Consultant::getActive)
-                .sorted(Comparator.comparingLong((Consultant c) -> countBookingsOfConsultant(c.getId()))
+        Map<Integer, Long> counts = new HashMap<>();
+        for (Object[] row : bookingDetailRepository.countDetailsByConsultant()) {
+            counts.put(((Number) row[0]).intValue(), ((Number) row[2]).longValue());
+        }
+        return findActiveConsultants().stream()
+                .sorted(Comparator.comparingLong((Consultant c) -> counts.getOrDefault(c.getId(), 0L))
                         .reversed()
                         .thenComparing(Consultant::getId))
-                .limit(limit)
+                .limit(Math.max(limit, 0))
                 .toList();
     }
 
     public long countActivePackages() {
-        return findActivePackages().size();
+        return packageRepository.countByActive(true);
     }
 
     public long countBookings() {
@@ -157,80 +211,51 @@ public class ConsultationService {
     }
 
     public boolean isActiveConsultant(Integer id) {
-        return findActiveConsultants().stream().anyMatch(c -> c.getId().equals(id));
+        return findConsultantById(id)
+                .map(c -> Boolean.TRUE.equals(c.getActive()))
+                .orElse(false);
     }
 
     public List<Booking> findAllBookings() {
         return List.copyOf(bookings);
     }
 
-    private long countBookingsOfPackage(Integer packageId) {
-        return bookings.stream().filter(b -> packageId.equals(b.getPackageId())).count();
+    private Page<ConsultationPackage> queryPackages(String keyword, String categoryId, Double minPrice,
+                                                    Double maxPrice, String sortKey, int pageIndex) {
+        if (SORT_POPULAR.equals(sortKey)) {
+            return packageRepository.searchOrderByPopularity(keyword, categoryId, minPrice, maxPrice, true,
+                    PageRequest.of(pageIndex, PAGE_SIZE));
+        }
+        return packageRepository.search(keyword, categoryId, minPrice, maxPrice, true,
+                PageRequest.of(pageIndex, PAGE_SIZE, toSort(sortKey)));
     }
 
-    private long countBookingsOfConsultant(Integer consultantId) {
-        return bookings.stream().filter(b -> consultantId.equals(b.getConsultantId())).count();
+    private Sort toSort(String sortKey) {
+        return switch (sortKey) {
+            case SORT_PRICE_ASC -> Sort.by(Sort.Order.asc("price"), Sort.Order.asc("id"));
+            case SORT_PRICE_DESC -> Sort.by(Sort.Order.desc("price"), Sort.Order.asc("id"));
+            case SORT_NAME_ASC -> Sort.by(Sort.Order.asc("name"), Sort.Order.asc("id"));
+            case SORT_NAME_DESC -> Sort.by(Sort.Order.desc("name"), Sort.Order.asc("id"));
+            case SORT_NEWEST -> Sort.by(Sort.Order.desc("id"));
+            default -> Sort.by(Sort.Order.asc("id"));
+        };
     }
 
-    private void seedData() {
-        categories.add(new ConsultationCategory("STUDY", "Tư vấn học tập"));
-        categories.add(new ConsultationCategory("CAREER", "Định hướng nghề nghiệp"));
-        categories.add(new ConsultationCategory("SKILL", "Kỹ năng nghề nghiệp"));
-
-        consultants.add(Consultant.builder().id(1).fullName("Nguyễn Minh Anh")
-                .specialty("Định hướng nghề nghiệp").active(true).build());
-        consultants.add(Consultant.builder().id(2).fullName("Trần Quốc Huy")
-                .specialty("Lập trình và Công nghệ thông tin").active(true).build());
-        consultants.add(Consultant.builder().id(3).fullName("Lê Thu Hà")
-                .specialty("Kỹ năng phỏng vấn và CV").active(true).build());
-        consultants.add(Consultant.builder().id(4).fullName("Phạm Đức Long")
-                .specialty("Lộ trình học tập").active(true).build());
-        consultants.add(Consultant.builder().id(5).fullName("Vũ Hải Yến")
-                .specialty("Tạm nghỉ").active(false).build());
-
-        packages.add(pkg(1, "Tư vấn chọn ngành học", "STUDY", 300000.0, 60,
-                "Phân tích sở thích và năng lực để chọn ngành phù hợp.", 4,
-                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRChFUHAQZ62vKVwUDb4HJ2gVLDUmrA424n8Imr01zBGQ&s=10"));
-        packages.add(pkg(2, "Định hướng nghề IT", "CAREER", 500000.0, 90,
-                "Lộ trình nghề nghiệp cho sinh viên ngành công nghệ thông tin.", 2,
-                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcShu8fdbh9rPM4U4lllRVkO-uM9Zlbz23VDyQ5nEnD4IQ&s=10"));
-        packages.add(pkg(3, "Chuẩn bị CV và phỏng vấn", "SKILL", 400000.0, 60,
-                "Viết CV ấn tượng và luyện phỏng vấn thực tế.", 3,
-                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQZg92HiMyf3O5E28sTpcvdAIYx-24Uo6OEALVITdo0Vw&s=10"));
-        packages.add(pkg(4, "Lập lộ trình học Lập trình Web", "STUDY", 600000.0, 120,
-                "Xây dựng kế hoạch học Java, Spring và Web theo từng giai đoạn.", 2,
-                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQv_ihV9wtJO3FXPtd037VOqiWKpp2YwuMC41RYiHU0ig&s=10"));
-        packages.add(pkg(5, "Xây dựng thương hiệu cá nhân", "SKILL", 350000.0, 60,
-                "Tạo hồ sơ LinkedIn và định vị bản thân với nhà tuyển dụng.", 1,
-                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSQ1kL2b8DAAhs-nNk8UMpKSWEGZJa4UnDfzuVRxoG7IA&s=10"));
-        packages.add(pkg(6, "Định hướng du học", "CAREER", 800000.0, 90,
-                "Tư vấn chương trình, học bổng và chuẩn bị hồ sơ du học.", 1,
-                "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ15pZZx5CVpAcOjxZorjg3NnlqKfaiAJIkFyKfsYsNKw&s=10"));
-        packages.add(pkg(7, "Gói cũ đã ngừng", "CAREER", 200000.0, 45,
-                "Gói đã ngừng cung cấp, dùng để kiểm tra lọc trạng thái.", 5, null));
-        packages.get(6).setActive(false);
-
-        addBookings(2, 5);
-        addBookings(3, 4);
-        addBookings(5, 3);
-        addBookings(1, 2);
-        addBookings(4, 2);
-        addBookings(6, 1);
+    private List<ConsultationPackage> searchAllActive(String keyword, String categoryId, Double min, Double max) {
+        return packageRepository.search(keyword, categoryId, min, max, true,
+                Pageable.unpaged(Sort.by("id"))).getContent();
     }
 
-    private ConsultationPackage pkg(int id, String name, String categoryId, double price,
-                                    int duration, String description, int consultantId, String image) {
-        return ConsultationPackage.builder()
-                .id(id).name(name).categoryId(categoryId).price(price).duration(duration)
-                .description(description).active(true).consultantId(consultantId).image(image).build();
+    private void seedBookings() {
+        addBookings(2, 2, 5);
+        addBookings(3, 3, 4);
+        addBookings(5, 1, 3);
+        addBookings(1, 4, 2);
+        addBookings(4, 2, 2);
+        addBookings(6, 1, 1);
     }
 
-    private void addBookings(int packageId, int times) {
-        Integer consultantId = packages.stream()
-                .filter(p -> p.getId() == packageId)
-                .findFirst()
-                .orElseThrow()
-                .getConsultantId();
+    private void addBookings(int packageId, int consultantId, int times) {
         for (int i = 0; i < times; i++) {
             int id = bookings.size() + 1;
             bookings.add(Booking.builder()
