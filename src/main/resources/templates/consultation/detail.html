@@ -20,7 +20,13 @@
                 <li><strong th:text="#{consultation.detail.consultant}">Chuyên viên:</strong>
                     <span th:text="${consultant != null} ? ${consultant.fullName} : #{consultation.detail.unassigned}"></span></li>
             </ul>
-            <a class="btn" th:href="@{/booking/form(packageId=${pkg.id})}" th:text="#{consultation.detail.book}">Đặt lịch</a>
+            <div class="inline-form">
+                <a class="btn" th:href="@{/booking/form(packageId=${pkg.id})}" th:text="#{consultation.detail.book}">Đặt lịch</a>
+                <form th:if="${session.currentAccount == null or session.currentAccount.role.name() == 'STUDENT'}"
+                      th:action="@{/cart/add/{id}(id=${pkg.id})}" method="post">
+                    <button type="submit" class="btn btn-outline" th:text="#{consultation.action.addToCart}">Thêm vào giỏ</button>
+                </form>
+            </div>
         </div>
     </article>
 

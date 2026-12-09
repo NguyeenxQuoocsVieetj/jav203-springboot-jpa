@@ -46,7 +46,13 @@
                 <strong th:text="|${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} #{unit.currency}|">0 VNĐ</strong>
                 <span class="muted" th:text="' · ' + #{unit.duration(${p.duration})}">· 60 phút</span>
             </p>
-            <a class="btn btn-outline" th:href="@{/consultation/detail/{id}(id=${p.id})}" th:text="#{consultation.action.detail}">Xem chi tiết</a>
+            <div class="inline-form">
+                <a class="btn btn-outline" th:href="@{/consultation/detail/{id}(id=${p.id})}" th:text="#{consultation.action.detail}">Xem chi tiết</a>
+                <form th:if="${session.currentAccount == null or session.currentAccount.role.name() == 'STUDENT'}"
+                      th:action="@{/cart/add/{id}(id=${p.id})}" method="post">
+                    <button type="submit" class="btn" th:text="#{consultation.action.addToCart}">Thêm vào giỏ</button>
+                </form>
+            </div>
         </article>
     </div>
 

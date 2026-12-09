@@ -11,11 +11,21 @@ import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.servlet.http.HttpSession;
 import poly.edu.dto.CartItem;
 import poly.edu.dto.CartUpdateForm;
+import poly.edu.dto.CurrentAccount;
+import poly.edu.entity.Account;
+import poly.edu.entity.Booking;
+import poly.edu.entity.BookingDetail;
+import poly.edu.entity.Consultant;
 import poly.edu.entity.ConsultationPackage;
+import poly.edu.entity.Enum.BookingStatus;
+import poly.edu.repository.AccountRepository;
+import poly.edu.repository.BookingRepository;
+import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationPackageRepository;
 
 @Service
@@ -24,11 +34,15 @@ public class CartService {
     public static final String SESSION_KEY = "cart";
 
     public enum AddResult {
-        ADDED, ALREADY_IN_CART, NOT_AVAILABLE
+        ADDED, ALREADY_IN_CART, ALREADY_BOOKED, NOT_AVAILABLE
     }
 
     public enum UpdateResult {
         UPDATED, NOT_IN_CART, INVALID_DATE, INVALID_TIME, INVALID_CONSULTANT
+    }
+
+    public enum CheckoutResult {
+        COMPLETED, EMPTY_CART, INCOMPLETE_CART, ALREADY_BOOKED, UNAVAILABLE_ITEM, ACCOUNT_NOT_FOUND
     }
 
     public record CartLine(Integer packageId, String packageName, Double price, Integer duration,
@@ -39,17 +53,32 @@ public class CartService {
     private final ConsultationPackageRepository packageRepository;
     private final ConsultationService consultationService;
     private final Clock clock;
+    private final AccountRepository accountRepository;
+    private final BookingRepository bookingRepository;
+    private final ConsultantRepository consultantRepository;
 
     @Autowired
-    public CartService(ConsultationPackageRepository packageRepository, ConsultationService consultationService) {
-        this(packageRepository, consultationService, Clock.systemDefaultZone());
+    public CartService(ConsultationPackageRepository packageRepository, ConsultationService consultationService,
+                       AccountRepository accountRepository, BookingRepository bookingRepository,
+                       ConsultantRepository consultantRepository) {
+        this(packageRepository, consultationService, Clock.systemDefaultZone(), accountRepository,
+                bookingRepository, consultantRepository);
     }
 
     public CartService(ConsultationPackageRepository packageRepository, ConsultationService consultationService,
                        Clock clock) {
+        this(packageRepository, consultationService, clock, null, null, null);
+    }
+
+    public CartService(ConsultationPackageRepository packageRepository, ConsultationService consultationService,
+                       Clock clock, AccountRepository accountRepository, BookingRepository bookingRepository,
+                       ConsultantRepository consultantRepository) {
         this.packageRepository = packageRepository;
         this.consultationService = consultationService;
         this.clock = clock;
+        this.accountRepository = accountRepository;
+        this.bookingRepository = bookingRepository;
+        this.consultantRepository = consultantRepository;
     }
 
     public AddResult add(HttpSession session, Integer packageId) {
@@ -60,6 +89,9 @@ public class CartService {
         List<CartItem> items = readItems(session);
         if (find(items, packageId).isPresent()) {
             return AddResult.ALREADY_IN_CART;
+        }
+        if (hasBooked(currentUsername(session), packageId)) {
+            return AddResult.ALREADY_BOOKED;
         }
         Integer defaultConsultant = pkg.get().getConsultantId();
         if (defaultConsultant != null && !consultationService.isActiveConsultant(defaultConsultant)) {
@@ -103,6 +135,57 @@ public class CartService {
 
     public void clear(HttpSession session) {
         session.removeAttribute(SESSION_KEY);
+    }
+
+    @Transactional
+    public CheckoutResult checkout(HttpSession session, String username) {
+        List<CartItem> items = readItems(session);
+        if (items.isEmpty()) {
+            return CheckoutResult.EMPTY_CART;
+        }
+        if (items.stream().anyMatch(item -> !item.isComplete())) {
+            return CheckoutResult.INCOMPLETE_CART;
+        }
+
+        Optional<Account> account = accountRepository.findById(username);
+        if (account.isEmpty() || !Boolean.TRUE.equals(account.get().getActive())) {
+            return CheckoutResult.ACCOUNT_NOT_FOUND;
+        }
+        if (items.stream().anyMatch(item -> hasBooked(username, item.getPackageId()))) {
+            return CheckoutResult.ALREADY_BOOKED;
+        }
+
+        List<BookingDetail> details = new ArrayList<>();
+        for (CartItem item : items) {
+            Optional<ConsultationPackage> pkg = findActivePackage(item.getPackageId());
+            Optional<Consultant> consultant = consultantRepository.findById(item.getConsultantId())
+                    .filter(c -> Boolean.TRUE.equals(c.getActive()));
+            boolean validDate = item.getPreferredDate() != null
+                    && !item.getPreferredDate().isBefore(LocalDate.now(clock));
+            boolean validTime = consultationService.findTimeSlots().contains(item.getPreferredTime());
+            if (pkg.isEmpty() || consultant.isEmpty() || !validDate || !validTime) {
+                return CheckoutResult.UNAVAILABLE_ITEM;
+            }
+
+            details.add(BookingDetail.builder()
+                    .consultationPackage(pkg.get())
+                    .consultant(consultant.get())
+                    .price(pkg.get().getPrice())
+                    .preferredDate(item.getPreferredDate())
+                    .preferredTime(item.getPreferredTime())
+                    .paid(false)
+                    .build());
+        }
+
+        Booking booking = Booking.builder()
+                .account(account.get())
+                .bookingDate(LocalDate.now(clock))
+                .status(BookingStatus.NEW)
+                .details(details)
+                .build();
+        details.forEach(detail -> detail.setBooking(booking));
+        bookingRepository.save(booking);
+        return CheckoutResult.COMPLETED;
     }
 
     public List<CartItem> getItems(HttpSession session) {
@@ -150,6 +233,19 @@ public class CartService {
                 .filter(CartLine::available)
                 .mapToDouble(l -> l.price() == null ? 0 : l.price())
                 .sum();
+    }
+
+    public boolean hasBooked(String username, Integer packageId) {
+        if (username == null || packageId == null || bookingRepository == null) {
+            return false;
+        }
+        return bookingRepository.existsByAccount_UsernameAndStatusNotAndDetails_ConsultationPackage_Id(
+                username, BookingStatus.CANCELLED, packageId);
+    }
+
+    private String currentUsername(HttpSession session) {
+        return session.getAttribute(CurrentAccount.SESSION_KEY) instanceof CurrentAccount account
+                ? account.getUsername() : null;
     }
 
     private Optional<ConsultationPackage> findActivePackage(Integer packageId) {

@@ -32,6 +32,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import poly.edu.dto.CurrentAccount;
 import poly.edu.entity.ConsultationPackage;
 import poly.edu.entity.Enum.AccountRole;
+import poly.edu.repository.AccountRepository;
+import poly.edu.repository.BookingRepository;
+import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationPackageRepository;
 import poly.edu.service.CartService;
 import poly.edu.service.ConsultationService;
@@ -49,6 +52,15 @@ class CartControllerTest {
 
     @MockitoBean
     private ConsultationService consultationService;
+
+    @MockitoBean
+    private AccountRepository accountRepository;
+
+    @MockitoBean
+    private BookingRepository bookingRepository;
+
+    @MockitoBean
+    private ConsultantRepository consultantRepository;
 
     private MockHttpSession session;
     private final List<ConsultationPackage> packages = TestCatalog.packages();

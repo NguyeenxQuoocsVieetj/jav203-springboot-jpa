@@ -18,9 +18,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import poly.edu.dto.CartItem;
 import poly.edu.dto.CartUpdateForm;
+import poly.edu.dto.CurrentAccount;
 import poly.edu.service.CartService;
 import poly.edu.service.CartService.AddResult;
 import poly.edu.service.CartService.CartLine;
+import poly.edu.service.CartService.CheckoutResult;
 import poly.edu.service.CartService.UpdateResult;
 import poly.edu.service.ConsultationService;
 
@@ -53,9 +55,11 @@ public class CartController {
         String key = switch (result) {
             case ADDED -> "cart.add.success";
             case ALREADY_IN_CART -> "cart.add.duplicate";
+            case ALREADY_BOOKED -> "cart.add.alreadyBooked";
             case NOT_AVAILABLE -> "cart.add.unavailable";
         };
-        redirectAttributes.addFlashAttribute(result == AddResult.NOT_AVAILABLE ? "errorKey" : "messageKey", key);
+        boolean failed = result == AddResult.NOT_AVAILABLE || result == AddResult.ALREADY_BOOKED;
+        redirectAttributes.addFlashAttribute(failed ? "errorKey" : "messageKey", key);
         return REDIRECT_INDEX;
     }
 
@@ -98,6 +102,33 @@ public class CartController {
     public String clear(HttpSession session, RedirectAttributes redirectAttributes) {
         cartService.clear(session);
         redirectAttributes.addFlashAttribute("messageKey", "cart.clear.success");
+        return REDIRECT_INDEX;
+    }
+
+    @PostMapping("/checkout")
+    public String checkout(HttpSession session, RedirectAttributes redirectAttributes) {
+        Object value = session.getAttribute(CurrentAccount.SESSION_KEY);
+        if (!(value instanceof CurrentAccount account)) {
+            redirectAttributes.addFlashAttribute("errorKey", "cart.checkout.loginRequired");
+            return "redirect:/auth/login";
+        }
+
+        CheckoutResult result = cartService.checkout(session, account.getUsername());
+        if (result == CheckoutResult.COMPLETED) {
+            cartService.clear(session);
+            redirectAttributes.addFlashAttribute("messageKey", "booking.save.success");
+            return REDIRECT_INDEX;
+        }
+
+        String errorKey = switch (result) {
+            case EMPTY_CART -> "cart.checkout.empty";
+            case INCOMPLETE_CART -> "cart.checkout.incomplete";
+            case ALREADY_BOOKED -> "cart.checkout.alreadyBooked";
+            case UNAVAILABLE_ITEM -> "cart.checkout.unavailable";
+            case ACCOUNT_NOT_FOUND -> "cart.checkout.accountNotFound";
+            case COMPLETED -> throw new IllegalStateException("Checkout result was already handled");
+        };
+        redirectAttributes.addFlashAttribute("errorKey", errorKey);
         return REDIRECT_INDEX;
     }
 
