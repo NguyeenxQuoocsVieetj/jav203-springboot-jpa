@@ -42,6 +42,7 @@ public class AuthInterceptor implements HandlerInterceptor {
             new Rule("/consultation", true, ALL_ROLES),
             new Rule("/cart", true, EnumSet.of(AccountRole.STUDENT)),
             new Rule("/booking", false, ALL_ROLES),
+            new Rule("/booking/checkout", false, EnumSet.of(AccountRole.STUDENT)),
             new Rule("/admin/category", false, ADMIN_ONLY),
             new Rule("/admin/package", false, ADMIN_ONLY),
             new Rule("/admin/account", false, ADMIN_ONLY),

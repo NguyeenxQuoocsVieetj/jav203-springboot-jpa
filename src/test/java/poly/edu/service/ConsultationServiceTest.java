@@ -10,6 +10,7 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -23,10 +24,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
-import poly.edu.dto.BookingForm;
 import poly.edu.entity.ConsultationPackage;
-import poly.edu.entity.Enum.BookingStatus;
 import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.BookingRepository;
 import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationCategoryRepository;
 import poly.edu.repository.ConsultationPackageRepository;
@@ -47,13 +47,16 @@ class ConsultationServiceTest {
     @Mock
     private BookingDetailRepository bookingDetailRepository;
 
+    @Mock
+    private BookingRepository bookingRepository;
+
     private ConsultationService service;
 
     @BeforeEach
     void setUp() {
         TestCatalog.stub(categoryRepository, packageRepository, consultantRepository, bookingDetailRepository);
         service = new ConsultationService(categoryRepository, packageRepository, consultantRepository,
-                bookingDetailRepository);
+                bookingDetailRepository, bookingRepository);
     }
 
     @Test
@@ -176,21 +179,9 @@ class ConsultationServiceTest {
     }
 
     @Test
-    void saveBookingIncreasesCount() {
-        var form = new BookingForm();
-        form.setConsultationPackageId(1);
-        form.setConsultantId(4);
-        form.setFullName("Nguyễn Văn A");
+    void countsComeFromRepositories() {
+        when(bookingRepository.count()).thenReturn(17L);
 
-        var saved = service.saveBooking(form, null, null);
-
-        assertEquals(18, service.countBookings());
-        assertEquals(BookingStatus.NEW, saved.getStatus());
-        assertEquals(18L, saved.getId());
-    }
-
-    @Test
-    void countsMatchSeedData() {
         assertEquals(6, service.countActivePackages());
         assertEquals(17, service.countBookings());
         verify(packageRepository, times(1)).countByActive(true);
