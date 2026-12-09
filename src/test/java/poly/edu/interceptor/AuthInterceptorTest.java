@@ -32,12 +32,20 @@ class AuthInterceptorTest {
             "/, GUEST, ALLOW",
             "/consultation/list, GUEST, ALLOW",
             "/consultation/detail/2, STUDENT, ALLOW",
-            "/consultation/list, CONSULTANT, ACCESS_DENIED",
-            "/consultation/list, ADMIN, ACCESS_DENIED",
-            "/cart/view, GUEST, LOGIN_REQUIRED",
+            "/consultation/list, CONSULTANT, ALLOW",
+            "/consultation/list, ADMIN, ALLOW",
+            "/cart/view, GUEST, ALLOW",
             "/cart/view, STUDENT, ALLOW",
-            "/cart/view, CONSULTANT, ALLOW",
-            "/cart/view, ADMIN, ALLOW",
+            "/cart/view, CONSULTANT, ACCESS_DENIED",
+            "/cart/view, ADMIN, ACCESS_DENIED",
+            "/admin/report/revenue, GUEST, LOGIN_REQUIRED",
+            "/admin/report/revenue, STUDENT, ACCESS_DENIED",
+            "/admin/report/revenue, CONSULTANT, ACCESS_DENIED",
+            "/admin/report/revenue, ADMIN, ALLOW",
+            "/consultant/schedule/index, GUEST, LOGIN_REQUIRED",
+            "/consultant/schedule/index, STUDENT, ACCESS_DENIED",
+            "/consultant/schedule/index, CONSULTANT, ALLOW",
+            "/consultant/schedule/index, ADMIN, ALLOW",
             "/booking/list, GUEST, LOGIN_REQUIRED",
             "/booking/form, STUDENT, ALLOW",
             "/booking/list, CONSULTANT, ALLOW",
@@ -74,7 +82,10 @@ class AuthInterceptorTest {
             "//admin//category/index, STUDENT, ACCESS_DENIED",
             "/admin/category/, STUDENT, ACCESS_DENIED",
             "/admin/category;jsessionid=abc, GUEST, LOGIN_REQUIRED",
-            "/consultation;x=1, CONSULTANT, ACCESS_DENIED",
+            "/consultation;x=1, CONSULTANT, ALLOW",
+            "/cart;x=1, ADMIN, ACCESS_DENIED",
+            "/consultant/schedulex, ADMIN, ALLOW",
+            "/consultant/schedulex, GUEST, LOGIN_REQUIRED",
             "/homepage, GUEST, LOGIN_REQUIRED",
             "/admin/categoryX, ADMIN, ALLOW",
             "/admin/categoryX, GUEST, LOGIN_REQUIRED",
@@ -88,8 +99,8 @@ class AuthInterceptorTest {
     void moreSpecificRuleWins() {
         assertEquals("/account/sign-up", AuthInterceptor.findRule("/account/sign-up").prefix());
         assertEquals("/admin/category", AuthInterceptor.findRule("/admin/category/edit/1").prefix());
-        assertEquals("", AuthInterceptor.findRule("/admin/report/revenue").prefix());
-        assertEquals("", AuthInterceptor.findRule("/consultant/schedule").prefix());
+        assertEquals("/admin/report", AuthInterceptor.findRule("/admin/report/revenue").prefix());
+        assertEquals("/consultant/schedule", AuthInterceptor.findRule("/consultant/schedule").prefix());
     }
 
     @Test
