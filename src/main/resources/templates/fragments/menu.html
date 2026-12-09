@@ -19,6 +19,9 @@
                 <th:block th:if="${me != null and me.role.name() == 'ADMIN'}">
                     <a th:href="@{/admin/category/index}" th:classappend="${activeMenu == 'adminCategory'} ? 'active'" th:text="#{nav.admin.category}">Loại tư vấn</a>
                     <a th:href="@{/admin/package/index}" th:classappend="${activeMenu == 'adminPackage'} ? 'active'" th:text="#{nav.admin.package}">Quản lý gói</a>
+                    <a th:href="@{/admin/consultant/index}" th:classappend="${activeMenu == 'adminConsultant'} ? 'active'" th:text="#{nav.admin.consultant}">Chuyên viên</a>
+                    <a th:href="@{/admin/account/index}" th:classappend="${activeMenu == 'adminAccount'} ? 'active'" th:text="#{nav.admin.account}">Tài khoản</a>
+                    <a th:href="@{/admin/booking/index}" th:classappend="${activeMenu == 'adminBooking'} ? 'active'" th:text="#{nav.admin.booking}">Quản lý lịch đặt</a>
                 </th:block>
                 <a th:if="${me != null and (me.role.name() == 'CONSULTANT' or me.role.name() == 'ADMIN')}" th:href="@{/consultant/schedule/index}"
                    th:classappend="${activeMenu == 'schedule'} ? 'active'" th:text="#{nav.schedule}">Lịch làm việc</a>

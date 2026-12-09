@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{admin.account.title}">Quản lý tài khoản</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Tài khoản</h1>
+
+    <form class="form-card" th:object="${accountAdminForm}"
+          th:action="${editing} ? @{/admin/account/update} : @{/admin/account/create}" method="post" novalidate>
+
+        <div class="form-errors" th:if="${#fields.hasAnyErrors()}">
+            <p><strong th:text="#{booking.form.errorSummary}">Vui lòng kiểm tra lại thông tin bên dưới.</strong></p>
+            <p th:each="e : ${#fields.globalErrors()}" th:text="${e}"></p>
+        </div>
+
+        <label><span th:text="#{account.field.username}">Tên đăng nhập</span>
+            <input type="text" th:field="*{username}" th:readonly="${editing}" maxlength="50" autocomplete="off"
+                   th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></small>
+        </label>
+
+        <label><span th:text="#{account.field.password}">Mật khẩu</span>
+            <input type="password" name="password" maxlength="72" autocomplete="new-password"
+                   th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'">
+            <small class="field-hint" th:if="${editing}" th:text="#{admin.account.password.keep}">Để trống để giữ mật khẩu hiện tại.</small>
+            <small class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></small>
+        </label>
+
+        <label><span th:text="#{account.field.fullname}">Họ tên</span>
+            <input type="text" th:field="*{fullname}" maxlength="100" th:classappend="${#fields.hasErrors('fullname')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('fullname')}" th:errors="*{fullname}"></small>
+        </label>
+
+        <label><span th:text="#{account.field.email}">Email</span>
+            <input type="text" th:field="*{email}" maxlength="100" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small>
+        </label>
+
+        <label><span th:text="#{admin.account.col.role}">Vai trò</span>
+            <select th:field="*{role}" th:disabled="${editingSelf}" th:classappend="${#fields.hasErrors('role')} ? 'is-invalid'">
+                <option th:each="r : ${roles}" th:value="${r.name()}" th:text="#{'admin.role.' + ${r.name()}}">Vai trò</option>
+            </select>
+            <input type="hidden" name="role" th:if="${editingSelf}" th:value="*{role.name()}">
+            <small class="field-error" th:if="${#fields.hasErrors('role')}" th:errors="*{role}"></small>
+        </label>
+
+        <label th:unless="${editingSelf}"><input type="checkbox" th:field="*{active}"> <span th:text="#{admin.status.active}">Hoạt động</span></label>
+        <input type="hidden" name="active" value="true" th:if="${editingSelf}">
+
+        <p class="field-hint" th:if="${editingSelf}" th:text="#{admin.account.self.protected}">Bạn không thể tự khóa hoặc đổi vai trò của mình.</p>
+
+        <button type="submit" class="btn" th:text="#{admin.action.save}">Lưu</button>
+        <a class="btn btn-outline" th:href="@{/admin/account/index}" th:text="#{booking.action.back}">Quay lại</a>
+    </form>
+</main>
+</body>
+</html>

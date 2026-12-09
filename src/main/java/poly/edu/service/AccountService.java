@@ -44,6 +44,10 @@ public class AccountService {
         this.dummyHash = passwordEncoder.encode("dummy-password-for-timing");
     }
 
+    public String encodePassword(String rawPassword) {
+        return passwordEncoder.encode(rawPassword);
+    }
+
     public boolean usernameExists(String username) {
         return username != null && accountRepository.existsById(username.trim());
     }

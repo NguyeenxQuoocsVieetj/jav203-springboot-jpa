@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{admin.consultant.title}">Quản lý chuyên viên</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Quản lý chuyên viên</h1>
+
+    <p class="flash" th:if="${messageKey}" th:text="#{${messageKey}}">Thông báo</p>
+    <p class="field-error" th:if="${errorKey}" th:text="#{${errorKey}}">Lỗi</p>
+
+    <p><a class="btn" th:href="@{/admin/consultant/create}" th:text="#{admin.action.create}">Thêm mới</a></p>
+
+    <form class="inline-form" th:action="@{/admin/consultant/index}" method="get">
+        <input type="text" name="specialty" list="specialty-list" th:value="${specialty}"
+               th:placeholder="#{admin.consultant.filter.specialty}">
+        <datalist id="specialty-list">
+            <option th:each="s : ${specialties}" th:value="${s}"></option>
+        </datalist>
+        <button type="submit" class="btn" th:text="#{admin.action.filter}">Lọc</button>
+    </form>
+
+    <p class="empty" th:if="${#lists.isEmpty(consultants)}" th:text="#{admin.consultant.empty}">Không có chuyên viên nào.</p>
+
+    <div class="table-wrap" th:unless="${#lists.isEmpty(consultants)}">
+        <table>
+            <thead>
+            <tr>
+                <th th:text="#{booking.list.col.id}">Mã</th>
+                <th th:text="#{admin.consultant.col.fullName}">Họ tên</th>
+                <th th:text="#{account.field.email}">Email</th>
+                <th th:text="#{admin.consultant.col.specialty}">Chuyên môn</th>
+                <th th:text="#{admin.package.col.active}">Trạng thái</th>
+                <th th:text="#{booking.list.col.actions}">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${consultants}">
+                <td th:text="${c.id}">1</td>
+                <td th:text="${c.fullName}">Họ tên</td>
+                <td th:text="${c.email ?: '—'}">email</td>
+                <td th:text="${c.specialty ?: '—'}">Chuyên môn</td>
+                <td th:text="${c.active} ? #{admin.status.active} : #{admin.status.inactive}">Hoạt động</td>
+                <td>
+                    <a class="btn btn-outline" th:href="@{/admin/consultant/edit/{id}(id=${c.id})}" th:text="#{admin.action.edit}">Sửa</a>
+                    <form class="inline-form" th:action="@{/admin/consultant/toggle/{id}(id=${c.id})}" method="post">
+                        <button type="submit" class="btn btn-outline"
+                                th:text="${c.active} ? #{admin.action.lock} : #{admin.action.unlock}">Khóa</button>
+                    </form>
+                    <form class="inline-form" th:action="@{/admin/consultant/delete/{id}(id=${c.id})}" method="post">
+                        <button type="submit" class="btn btn-outline" th:text="#{admin.action.delete}">Xóa</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

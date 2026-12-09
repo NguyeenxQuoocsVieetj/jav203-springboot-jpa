@@ -23,6 +23,8 @@ public interface ConsultationPackageRepository extends JpaRepository<Consultatio
 
     long countByCategory_Id(String categoryId);
 
+    boolean existsByConsultantId(Integer consultantId);
+
     Page<ConsultationPackage> findByPriceBetween(Double minPrice, Double maxPrice, Pageable pageable);
 
     Page<ConsultationPackage> findByNameContainingIgnoreCase(String keyword, Pageable pageable);

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{admin.booking.title}">Quản lý lịch đặt</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Quản lý lịch đặt</h1>
+
+    <p class="flash" th:if="${messageKey}" th:text="#{${messageKey}}">Thông báo</p>
+    <p class="field-error" th:if="${errorKey}" th:text="#{${errorKey}}">Lỗi</p>
+
+    <form class="inline-form" th:action="@{/admin/booking/index}" method="get">
+        <label><span th:text="#{admin.booking.filter.fromDate}">Từ ngày</span>
+            <input type="date" name="fromDate" th:value="${fromDate}"></label>
+        <label><span th:text="#{admin.booking.filter.toDate}">Đến ngày</span>
+            <input type="date" name="toDate" th:value="${toDate}"></label>
+        <select name="status" th:attr="aria-label=#{booking.list.col.status}">
+            <option value="" th:text="#{admin.account.filter.anyStatus}">Mọi trạng thái</option>
+            <option th:each="s : ${statuses}" th:value="${s.name()}" th:selected="${s == selectedStatus}"
+                    th:text="#{'booking.status.' + ${s.name()}}">Trạng thái</option>
+        </select>
+        <select name="consultantId" th:attr="aria-label=#{booking.list.col.consultant}">
+            <option value="" th:text="#{admin.booking.filter.anyConsultant}">Mọi chuyên viên</option>
+            <option th:each="c : ${consultants}" th:value="${c.key}" th:selected="${c.key == selectedConsultant}"
+                    th:text="${c.value}">Chuyên viên</option>
+        </select>
+        <button type="submit" class="btn" th:text="#{admin.action.filter}">Lọc</button>
+    </form>
+
+    <p class="muted" th:if="${totalElements > 0}"
+       th:text="#{admin.booking.page.summary(${totalElements}, ${currentPage}, ${totalPages})}">Tổng 10 lịch · Trang 1/1</p>
+    <p class="empty" th:if="${#lists.isEmpty(bookings)}" th:text="#{booking.list.empty}">Chưa có lịch đặt nào.</p>
+
+    <div class="table-wrap" th:unless="${#lists.isEmpty(bookings)}">
+        <table>
+            <thead>
+            <tr>
+                <th th:text="#{booking.list.col.id}">Mã</th>
+                <th th:text="#{booking.list.col.customer}">Khách hàng</th>
+                <th th:text="#{booking.list.col.package}">Gói tư vấn</th>
+                <th th:text="#{booking.list.col.bookingDate}">Ngày đặt</th>
+                <th th:text="#{booking.list.col.total}">Tổng tiền</th>
+                <th th:text="#{booking.list.col.status}">Trạng thái</th>
+                <th th:text="#{booking.list.col.actions}">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="b : ${bookings}">
+                <td th:text="${b.id}">1</td>
+                <td th:text="|${b.fullname} (${b.username})|">Họ tên</td>
+                <td th:text="${b.packageNames}">Gói</td>
+                <td th:text="${#temporals.format(b.bookingDate, 'dd/MM/yyyy')}">01/01/2026</td>
+                <td th:text="${#numbers.formatDecimal(b.total, 0, 'POINT', 0, 'COMMA')}">0</td>
+                <td th:text="#{'booking.status.' + ${b.status.name()}}">Mới</td>
+                <td><a class="btn btn-outline" th:href="@{/admin/booking/detail/{id}(id=${b.id})}" th:text="#{booking.action.detail}">Chi tiết</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="chips pagination" th:if="${totalPages > 1}" th:attr="aria-label=#{consultation.page.label}">
+        <th:block th:if="${currentPage > 1}">
+            <a th:href="@{/admin/booking/index(page=1, status=${selectedStatus}, fromDate=${fromDate}, toDate=${toDate}, consultantId=${selectedConsultant})}" th:text="#{consultation.page.first}">Đầu</a>
+            <a th:href="@{/admin/booking/index(page=${currentPage - 1}, status=${selectedStatus}, fromDate=${fromDate}, toDate=${toDate}, consultantId=${selectedConsultant})}" th:text="#{consultation.page.previous}">Trước</a>
+        </th:block>
+        <a th:each="i : ${#numbers.sequence(1, totalPages)}"
+           th:href="@{/admin/booking/index(page=${i}, status=${selectedStatus}, fromDate=${fromDate}, toDate=${toDate}, consultantId=${selectedConsultant})}"
+           th:classappend="${i == currentPage} ? 'active'"
+           th:attr="aria-current=${i == currentPage} ? 'page' : null"
+           th:text="${i}">1</a>
+        <th:block th:if="${currentPage < totalPages}">
+            <a th:href="@{/admin/booking/index(page=${currentPage + 1}, status=${selectedStatus}, fromDate=${fromDate}, toDate=${toDate}, consultantId=${selectedConsultant})}" th:text="#{consultation.page.next}">Sau</a>
+            <a th:href="@{/admin/booking/index(page=${totalPages}, status=${selectedStatus}, fromDate=${fromDate}, toDate=${toDate}, consultantId=${selectedConsultant})}" th:text="#{consultation.page.last}">Cuối</a>
+        </th:block>
+    </nav>
+</main>
+</body>
+</html>
