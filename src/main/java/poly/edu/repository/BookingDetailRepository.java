@@ -18,6 +18,8 @@ public interface BookingDetailRepository extends JpaRepository<BookingDetail, Lo
 
     List<BookingDetail> findByConsultant_Id(Integer consultantId, Sort sort);
 
+    boolean existsByConsultationPackage_Id(Integer packageId);
+
     @Query("SELECT bd FROM BookingDetail bd "
             + "WHERE (:bookingId IS NULL OR bd.booking.id = :bookingId) "
             + "AND (:consultantId IS NULL OR bd.consultant.id = :consultantId) "

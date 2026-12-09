@@ -65,6 +65,15 @@ class AuthInterceptorTest {
             "/admin/package/edit/1, STUDENT, ACCESS_DENIED",
             "/admin/package/edit/1, CONSULTANT, ACCESS_DENIED",
             "/admin/package/edit/1, ADMIN, ALLOW",
+            "/admin/consultant/index, GUEST, LOGIN_REQUIRED",
+            "/admin/consultant/index, STUDENT, ACCESS_DENIED",
+            "/admin/consultant/index, CONSULTANT, ACCESS_DENIED",
+            "/admin/consultant/index, ADMIN, ALLOW",
+            "/admin/booking/list, GUEST, LOGIN_REQUIRED",
+            "/admin/booking/list, STUDENT, ACCESS_DENIED",
+            "/admin/booking/list, CONSULTANT, ACCESS_DENIED",
+            "/admin/booking/list, ADMIN, ALLOW",
+            "/admin/anything/else, STUDENT, ACCESS_DENIED",
             "/admin/account/index, GUEST, LOGIN_REQUIRED",
             "/admin/account/index, STUDENT, ACCESS_DENIED",
             "/admin/account/index, CONSULTANT, ACCESS_DENIED",
@@ -95,6 +104,7 @@ class AuthInterceptorTest {
             "/consultant/schedulex, GUEST, LOGIN_REQUIRED",
             "/homepage, GUEST, LOGIN_REQUIRED",
             "/admin/categoryX, ADMIN, ALLOW",
+            "/admin/categoryX, STUDENT, ACCESS_DENIED",
             "/admin/categoryX, GUEST, LOGIN_REQUIRED",
             "/booking, GUEST, LOGIN_REQUIRED"
     })

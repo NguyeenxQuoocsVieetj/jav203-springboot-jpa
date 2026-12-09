@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{admin.package.title}">Quản lý gói tư vấn</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Quản lý gói tư vấn</h1>
+
+    <p class="flash" th:if="${messageKey}" th:text="#{${messageKey}}">Thông báo</p>
+    <p class="field-error" th:if="${errorKey}" th:text="#{${errorKey}}">Lỗi</p>
+
+    <p><a class="btn" th:href="@{/admin/package/create}" th:text="#{admin.action.create}">Thêm mới</a></p>
+
+    <form class="inline-form" th:action="@{/admin/package/page}" method="get">
+        <input type="text" name="keyword" th:value="${keyword}" th:placeholder="#{admin.package.filter.keyword}">
+        <select name="categoryId" th:attr="aria-label=#{admin.package.col.category}">
+            <option value="" th:text="#{consultation.chip.all}">Tất cả</option>
+            <option th:each="c : ${categories}" th:value="${c.id}" th:selected="${c.id == selectedCategory}" th:text="${c.name}">Loại</option>
+        </select>
+        <select name="sort" th:attr="aria-label=#{consultation.sort.label}">
+            <option th:each="o : ${sortOptions}" th:value="${o}" th:selected="${o == sort}"
+                    th:text="#{'admin.package.sort.' + ${o}}">Mặc định</option>
+        </select>
+        <button type="submit" class="btn" th:text="#{admin.action.filter}">Lọc</button>
+    </form>
+
+    <p class="muted" th:if="${totalElements > 0}"
+       th:text="#{consultation.page.summary(${totalElements}, ${currentPage}, ${totalPages})}">6 gói · Trang 1/1</p>
+    <p class="empty" th:if="${#lists.isEmpty(packages)}" th:text="#{consultation.empty}">Không tìm thấy gói tư vấn phù hợp.</p>
+
+    <div class="table-wrap" th:unless="${#lists.isEmpty(packages)}">
+        <table>
+            <thead>
+            <tr>
+                <th th:text="#{booking.list.col.id}">Mã</th>
+                <th th:text="#{admin.package.col.image}">Ảnh</th>
+                <th th:text="#{admin.package.col.name}">Tên gói</th>
+                <th th:text="#{admin.package.col.category}">Loại</th>
+                <th th:text="#{booking.list.col.price}">Giá</th>
+                <th th:text="#{admin.package.col.duration}">Thời lượng</th>
+                <th th:text="#{admin.package.col.active}">Trạng thái</th>
+                <th th:text="#{booking.list.col.actions}">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${packages}">
+                <td th:text="${p.id}">1</td>
+                <td><img class="thumb" th:src="${p.image ?: '/images/default-package.svg'}" th:alt="${p.name}" width="64"></td>
+                <td th:text="${p.name}">Tên gói</td>
+                <td th:text="${categoryNames[p.categoryId]}">Loại</td>
+                <td th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')}">0</td>
+                <td th:text="#{unit.duration(${p.duration})}">60 phút</td>
+                <td th:text="${p.active} ? #{admin.status.active} : #{admin.status.inactive}">Hoạt động</td>
+                <td>
+                    <a class="btn btn-outline" th:href="@{/admin/package/edit/{id}(id=${p.id})}" th:text="#{admin.action.edit}">Sửa</a>
+                    <form class="inline-form" th:action="@{/admin/package/delete/{id}(id=${p.id})}" method="post">
+                        <button type="submit" class="btn btn-outline" th:text="#{admin.action.delete}">Xóa</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="chips pagination" th:if="${totalPages > 1}" th:attr="aria-label=#{consultation.page.label}">
+        <th:block th:if="${currentPage > 1}">
+            <a th:href="@{/admin/package/page(page=1, keyword=${keyword}, categoryId=${selectedCategory}, sort=${sort})}" th:text="#{consultation.page.first}">Đầu</a>
+            <a th:href="@{/admin/package/page(page=${currentPage - 1}, keyword=${keyword}, categoryId=${selectedCategory}, sort=${sort})}" th:text="#{consultation.page.previous}">Trước</a>
+        </th:block>
+        <a th:each="i : ${#numbers.sequence(1, totalPages)}"
+           th:href="@{/admin/package/page(page=${i}, keyword=${keyword}, categoryId=${selectedCategory}, sort=${sort})}"
+           th:classappend="${i == currentPage} ? 'active'"
+           th:attr="aria-current=${i == currentPage} ? 'page' : null"
+           th:text="${i}">1</a>
+        <th:block th:if="${currentPage < totalPages}">
+            <a th:href="@{/admin/package/page(page=${currentPage + 1}, keyword=${keyword}, categoryId=${selectedCategory}, sort=${sort})}" th:text="#{consultation.page.next}">Sau</a>
+            <a th:href="@{/admin/package/page(page=${totalPages}, keyword=${keyword}, categoryId=${selectedCategory}, sort=${sort})}" th:text="#{consultation.page.last}">Cuối</a>
+        </th:block>
+    </nav>
+</main>
+</body>
+</html>
