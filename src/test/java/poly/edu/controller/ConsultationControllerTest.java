@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import poly.edu.entity.ConsultationPackage;
 import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.BookingRepository;
 import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationCategoryRepository;
 import poly.edu.repository.ConsultationPackageRepository;
@@ -45,6 +46,9 @@ class ConsultationControllerTest {
 
     @MockitoBean
     private BookingDetailRepository bookingDetailRepository;
+
+    @MockitoBean
+    private BookingRepository bookingRepository;
 
     @BeforeEach
     void setUp() {

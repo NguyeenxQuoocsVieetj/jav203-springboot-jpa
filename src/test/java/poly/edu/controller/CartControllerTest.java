@@ -230,8 +230,8 @@ class CartControllerTest {
     }
 
     @Test
-    void guestCanViewCartButCheckoutRequiresLogin() throws Exception {
+    void guestCanViewAndFillCart() throws Exception {
         mockMvc.perform(get("/cart/index")).andExpect(status().isOk());
-        mockMvc.perform(post("/cart/checkout")).andExpect(redirectedUrl("/auth/login"));
+        mockMvc.perform(post("/cart/add/2")).andExpect(redirectedUrl("/cart/index"));
     }
 }

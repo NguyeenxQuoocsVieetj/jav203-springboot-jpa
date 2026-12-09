@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{booking.title.myPackages}">Gói đã đặt</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Gói đã đặt</h1>
+
+    <p class="empty" th:if="${#lists.isEmpty(history)}" th:text="#{booking.myPackages.empty}">Bạn chưa đặt gói tư vấn nào.</p>
+
+    <div class="table-wrap" th:unless="${#lists.isEmpty(history)}">
+        <table>
+            <thead>
+            <tr>
+                <th th:text="#{booking.list.col.package}">Gói tư vấn</th>
+                <th th:text="#{booking.list.col.consultant}">Chuyên viên</th>
+                <th th:text="#{booking.list.col.date}">Ngày</th>
+                <th th:text="#{booking.list.col.time}">Khung giờ</th>
+                <th th:text="#{booking.list.col.price}">Giá</th>
+                <th th:text="#{booking.list.col.status}">Trạng thái</th>
+                <th th:text="#{booking.list.col.actions}">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${history}">
+                <td th:text="${h.packageName}">Gói</td>
+                <td th:text="${h.consultantName}">Chuyên viên</td>
+                <td th:text="${#temporals.format(h.preferredDate, 'dd/MM/yyyy')}">01/01/2026</td>
+                <td th:text="${h.preferredTime}">08:00 - 10:00</td>
+                <td th:text="${#numbers.formatDecimal(h.price, 0, 'POINT', 0, 'COMMA')}">0</td>
+                <td th:text="#{'booking.status.' + ${h.status.name()}}">Mới</td>
+                <td><a class="btn btn-outline" th:href="@{/booking/detail/{id}(id=${h.bookingId})}" th:text="#{booking.action.detail}">Chi tiết</a></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <a class="btn btn-outline" th:href="@{/booking/list}" th:text="#{booking.action.back}">Quay lại</a>
+</main>
+</body>
+</html>

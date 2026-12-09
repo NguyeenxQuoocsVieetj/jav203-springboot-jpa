@@ -1,7 +1,5 @@
 package poly.edu.service;
 
-import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -15,13 +13,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import poly.edu.dto.BookingForm;
-import poly.edu.entity.Booking;
 import poly.edu.entity.Consultant;
 import poly.edu.entity.ConsultationCategory;
 import poly.edu.entity.ConsultationPackage;
-import poly.edu.entity.Enum.BookingStatus;
 import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.BookingRepository;
 import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationCategoryRepository;
 import poly.edu.repository.ConsultationPackageRepository;
@@ -44,17 +40,18 @@ public class ConsultationService {
     private final ConsultationPackageRepository packageRepository;
     private final ConsultantRepository consultantRepository;
     private final BookingDetailRepository bookingDetailRepository;
-    private final List<Booking> bookings = new ArrayList<>();
+    private final BookingRepository bookingRepository;
 
     public ConsultationService(ConsultationCategoryRepository categoryRepository,
                                ConsultationPackageRepository packageRepository,
                                ConsultantRepository consultantRepository,
-                               BookingDetailRepository bookingDetailRepository) {
+                               BookingDetailRepository bookingDetailRepository,
+                               BookingRepository bookingRepository) {
         this.categoryRepository = categoryRepository;
         this.packageRepository = packageRepository;
         this.consultantRepository = consultantRepository;
         this.bookingDetailRepository = bookingDetailRepository;
-        seedBookings();
+        this.bookingRepository = bookingRepository;
     }
 
     public List<ConsultationCategory> findCategories() {
@@ -180,26 +177,7 @@ public class ConsultationService {
     }
 
     public long countBookings() {
-        return bookings.size();
-    }
-
-    public Booking saveBooking(BookingForm form, String attachmentFileName, String attachmentOriginalName) {
-        Booking booking = Booking.builder()
-                .id((long) bookings.size() + 1)
-                .packageId(form.getConsultationPackageId())
-                .consultantId(form.getConsultantId())
-                .fullName(form.getFullName())
-                .email(form.getEmail())
-                .phone(form.getPhone())
-                .preferredDate(form.getPreferredDate())
-                .preferredTime(form.getPreferredTime())
-                .note(form.getNote())
-                .status(BookingStatus.NEW)
-                .attachmentFileName(attachmentFileName)
-                .attachmentOriginalName(attachmentOriginalName)
-                .build();
-        bookings.add(booking);
-        return booking;
+        return bookingRepository.count();
     }
 
     public List<String> findTimeSlots() {
@@ -214,10 +192,6 @@ public class ConsultationService {
         return findConsultantById(id)
                 .map(c -> Boolean.TRUE.equals(c.getActive()))
                 .orElse(false);
-    }
-
-    public List<Booking> findAllBookings() {
-        return List.copyOf(bookings);
     }
 
     private Page<ConsultationPackage> queryPackages(String keyword, String categoryId, Double minPrice,
@@ -244,31 +218,5 @@ public class ConsultationService {
     private List<ConsultationPackage> searchAllActive(String keyword, String categoryId, Double min, Double max) {
         return packageRepository.search(keyword, categoryId, min, max, true,
                 Pageable.unpaged(Sort.by("id"))).getContent();
-    }
-
-    private void seedBookings() {
-        addBookings(2, 2, 5);
-        addBookings(3, 3, 4);
-        addBookings(5, 1, 3);
-        addBookings(1, 4, 2);
-        addBookings(4, 2, 2);
-        addBookings(6, 1, 1);
-    }
-
-    private void addBookings(int packageId, int consultantId, int times) {
-        for (int i = 0; i < times; i++) {
-            int id = bookings.size() + 1;
-            bookings.add(Booking.builder()
-                    .id((long) id)
-                    .packageId(packageId)
-                    .consultantId(consultantId)
-                    .fullName("Sinh viên mẫu " + id)
-                    .email("sinhvien" + id + "@example.com")
-                    .phone("0900000" + String.format("%03d", id))
-                    .preferredDate(LocalDate.of(2026, 11, 20).plusDays(id))
-                    .preferredTime("08:00 - 10:00")
-                    .status(BookingStatus.values()[id % BookingStatus.values().length])
-                    .build());
-        }
     }
 }

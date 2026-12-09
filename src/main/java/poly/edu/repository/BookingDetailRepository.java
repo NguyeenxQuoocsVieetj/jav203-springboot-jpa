@@ -14,6 +14,10 @@ import poly.edu.entity.BookingDetail;
 @Repository
 public interface BookingDetailRepository extends JpaRepository<BookingDetail, Long> {
 
+    List<BookingDetail> findByBooking_Account_Username(String username, Sort sort);
+
+    List<BookingDetail> findByConsultant_Id(Integer consultantId, Sort sort);
+
     @Query("SELECT bd FROM BookingDetail bd "
             + "WHERE (:bookingId IS NULL OR bd.booking.id = :bookingId) "
             + "AND (:consultantId IS NULL OR bd.consultant.id = :consultantId) "

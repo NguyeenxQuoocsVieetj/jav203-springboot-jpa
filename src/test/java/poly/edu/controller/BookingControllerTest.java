@@ -1,7 +1,15 @@
 package poly.edu.controller;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -18,6 +26,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -30,12 +39,17 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
+import poly.edu.dto.BookingForm;
 import poly.edu.dto.CurrentAccount;
 import poly.edu.entity.Enum.AccountRole;
 import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.BookingRepository;
 import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationCategoryRepository;
 import poly.edu.repository.ConsultationPackageRepository;
+import poly.edu.service.BookingService;
+import poly.edu.service.BookingService.CreateResult;
+import poly.edu.service.CartService;
 import poly.edu.service.ConsultationService;
 import poly.edu.support.TestCatalog;
 import poly.edu.service.FileStorageService;
@@ -62,9 +76,19 @@ class BookingControllerTest {
     @MockitoBean
     private BookingDetailRepository bookingDetailRepository;
 
+    @MockitoBean
+    private BookingService bookingService;
+
+    @MockitoBean
+    private CartService cartService;
+
+    @MockitoBean
+    private BookingRepository bookingRepository;
+
     @BeforeEach
     void setUp() {
         TestCatalog.stub(categoryRepository, packageRepository, consultantRepository, bookingDetailRepository);
+        when(bookingService.create(any(), anyString(), any(), any())).thenReturn(CreateResult.CREATED);
         mockMvc = MockMvcBuilders.webAppContextSetup(context)
                 .defaultRequest(get("/").sessionAttr(CurrentAccount.SESSION_KEY,
                         new CurrentAccount("sv01", "Nguyễn Văn An", AccountRole.STUDENT)))
@@ -112,11 +136,50 @@ class BookingControllerTest {
                 .andExpect(redirectedUrl("/booking/list"))
                 .andExpect(flash().attribute("messageKey", "booking.save.success"));
 
-        mockMvc.perform(get("/booking/list"))
+        ArgumentCaptor<BookingForm> form = ArgumentCaptor.forClass(BookingForm.class);
+        verify(bookingService).create(form.capture(), eq("sv01"), isNull(), isNull());
+        assertEquals("Ghi chú", form.getValue().getNote());
+        assertEquals(2, form.getValue().getConsultationPackageId());
+        assertEquals(2, form.getValue().getConsultantId());
+    }
+
+    @Test
+    void saveRejectsPackageAlreadyBookedByAccount() throws Exception {
+        when(cartService.hasBooked("sv01", 2)).thenReturn(true);
+
+        mockMvc.perform(validBooking(post("/booking/save")))
                 .andExpect(status().isOk())
-                .andExpect(view().name("booking/list"))
-                .andExpect(content().string(containsString("Nguyễn Văn A")))
-                .andExpect(content().string(containsString("Mới")));
+                .andExpect(view().name("booking/form"))
+                .andExpect(content().string(containsString("Bạn đã đăng ký gói tư vấn này")));
+
+        verify(bookingService, never()).create(any(), anyString(), any(), any());
+    }
+
+    @Test
+    void saveShowsErrorWhenServiceReportsAlreadyBooked() throws Exception {
+        when(bookingService.create(any(), anyString(), any(), any())).thenReturn(CreateResult.ALREADY_BOOKED);
+
+        mockMvc.perform(validBooking(post("/booking/save")))
+                .andExpect(view().name("booking/form"))
+                .andExpect(content().string(containsString("Bạn đã đăng ký gói tư vấn này")));
+    }
+
+    @Test
+    void saveShowsErrorWhenServiceReportsUnavailableConsultant() throws Exception {
+        when(bookingService.create(any(), anyString(), any(), any())).thenReturn(CreateResult.CONSULTANT_UNAVAILABLE);
+
+        mockMvc.perform(validBooking(post("/booking/save")))
+                .andExpect(view().name("booking/form"))
+                .andExpect(content().string(containsString("Chuyên viên không khả dụng")));
+    }
+
+    @Test
+    void invalidEmailBlocksSave() throws Exception {
+        mockMvc.perform(validBooking(post("/booking/save")).param("email", "sai-email"))
+                .andExpect(view().name("booking/form"))
+                .andExpect(content().string(containsString("Email không đúng định dạng")));
+
+        verify(bookingService, never()).create(any(), anyString(), any(), any());
     }
 
     @Test
@@ -127,8 +190,9 @@ class BookingControllerTest {
         mockMvc.perform(validBooking(multipart("/booking/save").file(attachment)))
                 .andExpect(redirectedUrl("/booking/list"));
 
-        mockMvc.perform(get("/booking/list"))
-                .andExpect(content().string(containsString("cv.pdf")));
+        ArgumentCaptor<String> stored = ArgumentCaptor.forClass(String.class);
+        verify(bookingService).create(any(), eq("sv01"), stored.capture(), eq("cv.pdf"));
+        assertTrue(stored.getValue().endsWith(".pdf"));
 
         try (Stream<Path> files = Files.list(Path.of("target/test-uploads"))) {
             assertTrue(files.anyMatch(p -> p.getFileName().toString().endsWith(".pdf")));

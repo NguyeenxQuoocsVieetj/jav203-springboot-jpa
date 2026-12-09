@@ -15,6 +15,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.BookingRepository;
 import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationCategoryRepository;
 import poly.edu.repository.ConsultationPackageRepository;
@@ -39,6 +40,9 @@ class LocaleTest {
 
     @MockitoBean
     private BookingDetailRepository bookingDetailRepository;
+
+    @MockitoBean
+    private BookingRepository bookingRepository;
 
     @BeforeEach
     void setUp() {

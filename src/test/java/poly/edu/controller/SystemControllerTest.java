@@ -4,6 +4,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import static org.mockito.Mockito.when;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +15,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import poly.edu.repository.BookingDetailRepository;
+import poly.edu.repository.BookingRepository;
 import poly.edu.repository.ConsultantRepository;
 import poly.edu.repository.ConsultationCategoryRepository;
 import poly.edu.repository.ConsultationPackageRepository;
@@ -38,9 +41,13 @@ class SystemControllerTest {
     @MockitoBean
     private BookingDetailRepository bookingDetailRepository;
 
+    @MockitoBean
+    private BookingRepository bookingRepository;
+
     @BeforeEach
     void setUp() {
         TestCatalog.stub(categoryRepository, packageRepository, consultantRepository, bookingDetailRepository);
+        when(bookingRepository.count()).thenReturn(17L);
     }
 
     @Test
