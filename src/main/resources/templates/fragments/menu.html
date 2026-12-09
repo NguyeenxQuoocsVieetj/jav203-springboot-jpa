@@ -16,6 +16,10 @@
             <a th:href="@{/booking/list}" th:text="#{nav.booking}"
                th:classappend="${activeMenu == 'booking'} ? 'active'">Lịch đặt</a>
             <th:block th:with="me=${session.currentAccount}">
+                <th:block th:if="${me != null and me.role.name() == 'ADMIN'}">
+                    <a th:href="@{/admin/category/index}" th:classappend="${activeMenu == 'adminCategory'} ? 'active'" th:text="#{nav.admin.category}">Loại tư vấn</a>
+                    <a th:href="@{/admin/package/index}" th:classappend="${activeMenu == 'adminPackage'} ? 'active'" th:text="#{nav.admin.package}">Quản lý gói</a>
+                </th:block>
                 <a th:if="${me != null and (me.role.name() == 'CONSULTANT' or me.role.name() == 'ADMIN')}" th:href="@{/consultant/schedule/index}"
                    th:classappend="${activeMenu == 'schedule'} ? 'active'" th:text="#{nav.schedule}">Lịch làm việc</a>
                 <a th:if="${me == null or me.role.name() == 'STUDENT'}" th:href="@{/cart/index}"

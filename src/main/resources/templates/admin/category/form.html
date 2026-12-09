@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{admin.category.title}">Quản lý loại tư vấn</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Loại tư vấn</h1>
+
+    <form class="form-card" th:object="${categoryForm}"
+          th:action="${editing} ? @{/admin/category/update} : @{/admin/category/create}" method="post">
+
+        <div class="form-errors" th:if="${#fields.hasAnyErrors()}">
+            <p><strong th:text="#{booking.form.errorSummary}">Vui lòng kiểm tra lại thông tin bên dưới.</strong></p>
+        </div>
+
+        <label><span th:text="#{admin.category.col.id}">Mã loại</span>
+            <input type="text" th:field="*{id}" th:readonly="${editing}" th:classappend="${#fields.hasErrors('id')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('id')}" th:errors="*{id}"></small>
+        </label>
+
+        <label><span th:text="#{admin.category.col.name}">Tên loại</span>
+            <input type="text" th:field="*{name}" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></small>
+        </label>
+
+        <button type="submit" class="btn" th:text="#{admin.action.save}">Lưu</button>
+        <a class="btn btn-outline" th:href="@{/admin/category/index}" th:text="#{booking.action.back}">Quay lại</a>
+    </form>
+</main>
+</body>
+</html>
