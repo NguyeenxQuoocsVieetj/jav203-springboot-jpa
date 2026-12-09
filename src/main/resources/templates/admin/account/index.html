@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{admin.account.title}">Quản lý tài khoản</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Quản lý tài khoản</h1>
+
+    <p class="flash" th:if="${messageKey}" th:text="#{${messageKey}}">Thông báo</p>
+    <p class="field-error" th:if="${errorKey}" th:text="#{${errorKey}}">Lỗi</p>
+
+    <p><a class="btn" th:href="@{/admin/account/create}" th:text="#{admin.action.create}">Thêm mới</a></p>
+
+    <form class="inline-form" th:action="@{/admin/account/index}" method="get">
+        <input type="text" name="keyword" th:value="${keyword}" th:placeholder="#{admin.account.filter.keyword}">
+        <select name="role" th:attr="aria-label=#{admin.account.col.role}">
+            <option value="" th:text="#{admin.account.filter.anyRole}">Mọi vai trò</option>
+            <option th:each="r : ${roles}" th:value="${r.name()}" th:selected="${r == selectedRole}"
+                    th:text="#{'admin.role.' + ${r.name()}}">Vai trò</option>
+        </select>
+        <select name="active" th:attr="aria-label=#{admin.package.col.active}">
+            <option value="" th:text="#{admin.account.filter.anyStatus}">Mọi trạng thái</option>
+            <option value="true" th:selected="${selectedActive != null and selectedActive}" th:text="#{admin.status.active}">Hoạt động</option>
+            <option value="false" th:selected="${selectedActive != null and !selectedActive}" th:text="#{admin.status.inactive}">Đã khóa</option>
+        </select>
+        <button type="submit" class="btn" th:text="#{admin.action.filter}">Lọc</button>
+    </form>
+
+    <p class="empty" th:if="${#lists.isEmpty(accounts)}" th:text="#{admin.account.empty}">Không có tài khoản nào.</p>
+
+    <div class="table-wrap" th:unless="${#lists.isEmpty(accounts)}">
+        <table>
+            <thead>
+            <tr>
+                <th th:text="#{account.field.username}">Tên đăng nhập</th>
+                <th th:text="#{account.field.fullname}">Họ tên</th>
+                <th th:text="#{account.field.email}">Email</th>
+                <th th:text="#{admin.account.col.role}">Vai trò</th>
+                <th th:text="#{admin.package.col.active}">Trạng thái</th>
+                <th th:text="#{booking.list.col.actions}">Thao tác</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="a : ${accounts}">
+                <td th:text="${a.username}">user</td>
+                <td th:text="${a.fullname}">Họ tên</td>
+                <td th:text="${a.email}">email</td>
+                <td th:text="#{'admin.role.' + ${a.role.name()}}">Vai trò</td>
+                <td th:text="${a.active} ? #{admin.status.active} : #{admin.status.inactive}">Hoạt động</td>
+                <td>
+                    <a class="btn btn-outline" th:href="@{/admin/account/edit/{u}(u=${a.username})}" th:text="#{admin.action.edit}">Sửa</a>
+                    <th:block th:unless="${a.username == session.currentAccount.username}">
+                        <form class="inline-form" th:action="@{/admin/account/toggle/{u}(u=${a.username})}" method="post">
+                            <button type="submit" class="btn btn-outline"
+                                    th:text="${a.active} ? #{admin.action.lock} : #{admin.action.unlock}">Khóa</button>
+                        </form>
+                        <form class="inline-form" th:action="@{/admin/account/delete/{u}(u=${a.username})}" method="post">
+                            <button type="submit" class="btn btn-outline" th:text="#{admin.action.delete}">Xóa</button>
+                        </form>
+                    </th:block>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

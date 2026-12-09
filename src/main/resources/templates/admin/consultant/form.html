@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: layout(~{::title}, ~{::main})}">
+<head>
+    <title th:text="#{admin.consultant.title}">Quản lý chuyên viên</title>
+</head>
+<body>
+<main class="container">
+    <h1 th:text="#{${pageTitle}}">Chuyên viên</h1>
+
+    <form class="form-card" th:object="${consultantForm}"
+          th:action="${editing} ? @{/admin/consultant/update} : @{/admin/consultant/create}" method="post">
+
+        <div class="form-errors" th:if="${#fields.hasAnyErrors()}">
+            <p><strong th:text="#{booking.form.errorSummary}">Vui lòng kiểm tra lại thông tin bên dưới.</strong></p>
+        </div>
+
+        <input type="hidden" th:field="*{id}">
+
+        <label><span th:text="#{admin.consultant.col.fullName}">Họ tên</span>
+            <input type="text" th:field="*{fullName}" th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></small>
+        </label>
+
+        <label><span th:text="#{account.field.email}">Email</span>
+            <input type="text" th:field="*{email}" th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+            <small class="field-hint" th:text="#{admin.consultant.email.hint}">Email dùng để liên kết với tài khoản Consultant.</small>
+            <small class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></small>
+        </label>
+
+        <label><span th:text="#{admin.consultant.col.specialty}">Chuyên môn</span>
+            <input type="text" th:field="*{specialty}" th:classappend="${#fields.hasErrors('specialty')} ? 'is-invalid'">
+            <small class="field-error" th:if="${#fields.hasErrors('specialty')}" th:errors="*{specialty}"></small>
+        </label>
+
+        <label><input type="checkbox" th:field="*{active}"> <span th:text="#{admin.status.active}">Hoạt động</span></label>
+
+        <button type="submit" class="btn" th:text="#{admin.action.save}">Lưu</button>
+        <a class="btn btn-outline" th:href="@{/admin/consultant/index}" th:text="#{booking.action.back}">Quay lại</a>
+    </form>
+</main>
+</body>
+</html>

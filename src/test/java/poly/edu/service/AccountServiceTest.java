@@ -72,7 +72,15 @@ class AccountServiceTest {
     }
 
     @Test
-    void registerCreatesActiveStudentWithHashedPassword() {
+    void encodePasswordProducesVerifiableBcryptHash() {
+        String hash = service.encodePassword(RAW);
+
+        assertTrue(hash.startsWith("$2"));
+        assertTrue(encoder.matches(RAW, hash));
+    }
+
+    @Test
+    void registerStoresBcryptHash() {
         when(accountRepository.existsById("sv09")).thenReturn(false);
         ArgumentCaptor<Account> saved = ArgumentCaptor.forClass(Account.class);
 
