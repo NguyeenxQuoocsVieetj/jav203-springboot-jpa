@@ -66,9 +66,46 @@ class SecurityWebMvcTest {
     }
 
     @Test
-    void consultantOnConsultationIsDenied() throws Exception {
+    void consultantAndAdminOnConsultationPassInterceptor() throws Exception {
         mockMvc.perform(get("/consultation/list").session(sessionOf(AccountRole.CONSULTANT)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/consultation/list").session(sessionOf(AccountRole.ADMIN)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void consultantAndAdminOnCartAreDenied() throws Exception {
+        mockMvc.perform(get("/cart/index").session(sessionOf(AccountRole.CONSULTANT)))
                 .andExpect(redirectedUrl("/auth/access-denied"));
+        mockMvc.perform(get("/cart/index").session(sessionOf(AccountRole.ADMIN)))
+                .andExpect(redirectedUrl("/auth/access-denied"));
+    }
+
+    @Test
+    void guestAndStudentOnCartPassInterceptor() throws Exception {
+        mockMvc.perform(get("/cart/index")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/cart/index").session(sessionOf(AccountRole.STUDENT)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void reportIsAdminOnly() throws Exception {
+        mockMvc.perform(get("/admin/report/revenue")).andExpect(redirectedUrl("/auth/login"));
+        mockMvc.perform(get("/admin/report/revenue").session(sessionOf(AccountRole.CONSULTANT)))
+                .andExpect(redirectedUrl("/auth/access-denied"));
+        mockMvc.perform(get("/admin/report/revenue").session(sessionOf(AccountRole.ADMIN)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void consultantScheduleIsForConsultantAndAdmin() throws Exception {
+        mockMvc.perform(get("/consultant/schedule/index")).andExpect(redirectedUrl("/auth/login"));
+        mockMvc.perform(get("/consultant/schedule/index").session(sessionOf(AccountRole.STUDENT)))
+                .andExpect(redirectedUrl("/auth/access-denied"));
+        mockMvc.perform(get("/consultant/schedule/index").session(sessionOf(AccountRole.CONSULTANT)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/consultant/schedule/index").session(sessionOf(AccountRole.ADMIN)))
+                .andExpect(status().isNotFound());
     }
 
     @Test

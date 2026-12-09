@@ -16,14 +16,14 @@
             <a th:href="@{/booking/list}" th:text="#{nav.booking}"
                th:classappend="${activeMenu == 'booking'} ? 'active'">Lịch đặt</a>
             <th:block th:with="me=${session.currentAccount}">
+                <a th:if="${me == null or me.role.name() == 'STUDENT'}" th:href="@{/cart/index}"
+                   th:classappend="${activeMenu == 'cart'} ? 'active'"
+                   th:text="#{nav.cart(${session.cart != null ? #lists.size(session.cart) : 0})}">Giỏ đặt lịch (0)</a>
                 <th:block th:if="${me == null}">
                     <a th:href="@{/auth/login}" th:text="#{nav.login}"
                        th:classappend="${activeMenu == 'login'} ? 'active'">Đăng nhập</a>
                 </th:block>
                 <th:block th:if="${me != null}">
-                    <a th:href="@{/cart/index}"
-                       th:classappend="${activeMenu == 'cart'} ? 'active'"
-                       th:text="#{nav.cart(${session.cart != null ? #lists.size(session.cart) : 0})}">Giỏ đặt lịch (0)</a>
                     <a th:href="@{/account/profile}" th:text="${me.fullname}"
                        th:classappend="${activeMenu == 'account'} ? 'active'">Tài khoản</a>
                     <a th:href="@{/auth/logout}" th:text="#{nav.logout}">Đăng xuất</a>
